@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hisaab AI · Subscriptions on WhatsApp</title>
+<meta name="description" content="Explore how small businesses can manage subscriptions, delivery changes and Paytm bills through WhatsApp. Try a tiffin service demo.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script src="icons.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="#top" class="brand" aria-label="Hisaab AI home"><img src="mark.svg" alt="">Hisaab<span>AI</span></a>
+<nav id="nav"><a href="#how">How it works</a><a href="#businesses">Use cases</a><a href="#demo">Live demo</a><a href="#faq">FAQs</a></nav>
+<button class="btn primary topbtn" data-setup>Create a plan</button>
+<button id="menu" aria-controls="nav" aria-label="Toggle navigation" aria-expanded="false"><i data-i="Menu"></i></button>
+</div></header>
+<main id="top">
+<section class="hero">
+<div class="clouds" aria-hidden="true"><div></div><div></div><div></div></div>
+<img src="city.svg" alt="" class="city">
+<svg viewBox="0 0 110 60" class="birds" aria-hidden="true"><path d="M3 41q10-6 18 1 0-10 11-13m10-12q13-4 21 6 3-13 18-16M79 41q8-2 14 4 0-9 12-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+<div class="wrap hero-content">
+<div class="intro">
+<div class="switch" role="group" aria-label="View as"><button data-role="merchant" aria-pressed="true"><i data-i="Store"></i>For merchants</button><button data-role="customer" aria-pressed="false"><i data-i="UserRound"></i>For customers</button></div>
+<h1><span id="line1">Turn chats into</span><br><em id="line2">subscriptions.</em></h1>
+<p id="pitch">Run your subscription business on WhatsApp. Hisaab AI handles sign-ups, delivery changes and Paytm payments in one place.</p>
+<div class="buttons"><a class="btn primary" href="#demo" id="demolink">Try the live demo</a><button class="btn secondary" id="tour"><i data-i="Play"></i>Watch how it works</button></div>
+</div>
+<div class="art"><div class="scene">
+<div class="phone"><div class="screen">
+<div class="status"><b>9:41</b><div class="notch"></div><span><i data-i="Signal"></i><i data-i="Wifi"></i><b class="battery"></b></span></div>
+<div class="contact"><i data-i="ChevronLeft"></i><div class="ava"><i data-i="CookingPot"></i></div><div><b>Anita’s Tiffins</b><small>Business account</small></div><i data-i="Video"></i><i data-i="Phone"></i></div>
+<div class="thread"><span class="today">Today</span>
+<div class="bubble mine voice"><div class="voicebar"><i data-i="Play"></i><div id="wave"></div><i data-i="Mic"></i></div><div class="tn"><small>0:05</small><small>9:41 am <i data-i="CheckCheck"></i></small></div>
+<span id="request">Bhaiya, kal lunch skip karna.</span></div>
+<div class="bubble reply"><b class="username">Hisaab AI</b><span id="answer">Lunch paused for tomorrow. Back on Friday!</span><small>9:41 am</small></div>
+<div class="bubble mine ask">Updated bill bhej do<small>9:42 am <i data-i="CheckCheck"></i></small></div>
+<div class="bubble bill"><div><i data-i="ReceiptText"></i><div><strong>December bill</strong><small>19 meals · ₹100 each</small></div></div><div class="amount"><b>₹1,400 due</b><small>₹500 paid</small></div><span>Pay with <b class="paytm">pay<span>tm</span></b></span></div>
+</div>
+<div class="composer"><i data-i="Plus"></i><div></div><i data-i="Camera"></i><i data-i="Mic"></i></div>
+</div></div>
+<img class="wa" alt="WhatsApp" src="wa.svg">
+<div class="floating"><div class="success"><i data-i="Check"></i></div><div><strong>₹1,400 received</strong><small>via <b class="paytm">pay<span>tm</span></b></small></div></div>
+<svg class="rays" viewBox="0 0 80 80" aria-hidden="true"><path d="m14 34 9-27m7 36 28-25M41 58l30-4" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+<img class="rider" alt="Illustration of a tiffin delivery rider on a scooter" src="rider.svg">
+</div></div>
+</div>
+<button class="motion" aria-label="Pause animations"><i data-i="Pause"></i></button>
+</section>
+<section id="businesses" aria-label="Business examples">
+<div class="wrap industries"><span>Built for</span><div id="choices"></div></div>
+</section>
+<section id="how" class="wrap section">
+<div class="center"><div class="tag">How it works</div><h2 id="howtitle">From first chat to final payment.</h2><p id="howdesc">Follow a tiffin subscription through a typical week.</p></div>
+<div class="walk">
+<div id="steps"></div>
+<div class="drawing" id="drawing" aria-live="polite"></div>
+</div>
+</section>
+<section id="demo" class="demo section">
+<div class="wrap"><div class="center"><div class="tag">Interactive demo</div><h2>One order, both sides.</h2><p>Change Riya’s lunch order, report a missing meal and check the bill.</p></div>
+<div class="desk">
+<div class="deskhead"><div><img src="mark.svg" alt="">Anita’s Tiffins</div><span>Demo only · No real payments</span><button id="restart"><i data-i="RotateCcw"></i>Restart</button></div>
+<div class="pair">
+<div class="messages"><div class="paneltitle"><i data-i="MessageCircle"></i>Riya’s WhatsApp</div><div id="msgs"></div></div>
+<div class="dashboard"><div class="paneltitle"><i data-i="Store"></i>Merchant dashboard</div>
+<div id="metrics"></div><div id="ops" aria-live="polite"></div></div>
+</div></div>
+<div class="demofacts"><div><i data-i="AudioLines"></i><h3>Hear the whole request</h3><p>Hindi, English or a mix. If “do bhejna” could mean two total or two extra, Hisaab asks first.</p></div><div><i data-i="ClipboardList"></i><h3>Keep the team updated</h3><p>Accepted changes update the prep list and delivery tasks. Staff see the details they need for their route.</p></div><div><i data-i="ShieldCheck"></i><h3>Keep the bill honest</h3><p>Flag missing items for review. Only a verified payment can settle a Paytm bill. A screenshot won’t do it.</p></div></div>
+</div></section>
+<section id="faq" class="wrap section faq"><div><div class="tag">FAQs</div><h2>Good to know.</h2></div><div id="questions"></div></section>
+<section class="closing"><div class="wrap"><h2 id="ctatitle">What would your first plan look like?</h2><p id="ctatext">Preview a subscription with your own prices and delivery rules.</p><button class="btn primary" data-setup>Create a plan</button></div><img src="city.svg" alt=""></section>
+</main>
+<footer class="wrap"><a href="#top" class="brand"><img src="mark.svg" alt="">Hisaab<span>AI</span></a><p>Independent hackathon concept. All businesses and transactions shown are fictional. No live WhatsApp or Paytm connection.</p><a href="#top">Back to top</a></footer>
+<dialog id="modal"><div class="modalbar"><a class="brand"><img src="mark.svg" alt="">Hisaab<span>AI</span></a><button aria-label="Close" id="close"><i data-i="X"></i></button></div><div id="modalcontent"></div></dialog>
+</body></html>
