@@ -377,7 +377,9 @@ async def create_dispute_tool(
                 Delivery.merchant_id == merchant_id,
                 Delivery.customer_id == customer_id,
                 Delivery.delivery_date <= today_ist(),
-                Delivery.status.notin_([DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value]),
+                Delivery.status.notin_(
+                    [DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value, DeliveryStatus.RESCHEDULED.value]
+                ),
             )
             .order_by(Delivery.delivery_date.desc())
             .first()
@@ -627,8 +629,16 @@ def get_customer_readonly_snapshot(db: Session, *, merchant_id: str, customer_id
             for di in daily_invoices
         ],
         "month_delivery_stats": {
-            "total_scheduled_meals": sum(d.planned_quantity for d in month_deliveries if d.status != DeliveryStatus.SKIPPED.value),
-            "billable_meals": sum(d.billable_quantity for d in month_deliveries if d.status not in (DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value)),
+            "total_scheduled_meals": sum(
+                d.planned_quantity
+                for d in month_deliveries
+                if d.status not in (DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value, DeliveryStatus.RESCHEDULED.value)
+            ),
+            "billable_meals": sum(
+                d.billable_quantity
+                for d in month_deliveries
+                if d.status not in (DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value, DeliveryStatus.RESCHEDULED.value)
+            ),
             "skipped_days": sum(1 for d in month_deliveries if d.status == DeliveryStatus.SKIPPED.value),
             "confirmed_delivered_days": sum(1 for d in month_deliveries if d.status in (DeliveryStatus.CUSTOMER_CONFIRMED.value, DeliveryStatus.RESOLVED.value)),
         },

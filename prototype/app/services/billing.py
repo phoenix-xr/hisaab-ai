@@ -44,7 +44,11 @@ def recalculate_invoice(db: Session, invoice: Invoice) -> Invoice:
     disputed_hold_paise = 0
 
     for d in deliveries:
-        if d.status in (DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value):
+        if d.status in (
+            DeliveryStatus.SKIPPED.value,
+            DeliveryStatus.CANCELLED.value,
+            DeliveryStatus.RESCHEDULED.value,
+        ):
             continue
 
         open_dispute = (

@@ -39,16 +39,19 @@ def _extract_number(text: str) -> int | None:
 
 
 def _create_gemini_client() -> genai.Client | None:
-    """Create a Google GenAI client using Vertex AI ADC or an API key."""
+    """Create a Google GenAI client using Vertex AI (API key or ADC) or Gemini Developer API key."""
     settings = get_settings()
+    api_key = settings.gemini_api_key.strip()
+    if api_key:
+        if settings.google_genai_use_vertexai or api_key.startswith("AQ."):
+            return genai.Client(vertexai=True, api_key=api_key)
+        return genai.Client(api_key=api_key)
     if settings.vertex_ai_configured:
         return genai.Client(
             vertexai=True,
             project=settings.google_cloud_project.strip(),
             location=settings.google_cloud_location.strip(),
         )
-    if settings.gemini_api_key.strip():
-        return genai.Client(api_key=settings.gemini_api_key.strip())
     return None
 
 

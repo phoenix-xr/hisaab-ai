@@ -6,13 +6,15 @@ from sqlalchemy.orm import Session
 from app.api.dashboard import _get_merchant_or_404
 from app.core.database import get_db
 from app.core.ws import ws_manager
-from app.models.db_models import Customer, Delivery, OrderChangeRequest
+from app.models.db_models import Customer, Delivery, OrderChangeRequest, SubscriptionPlan
 from app.schemas.dashboard import (
     ApprovalDecisionRequest,
     CustomerDeliveryConfirmRequest,
     DeliveryOut,
     DeliveryStatusUpdate,
     OrderChangeRequestOut,
+    PlanRescheduleRequest,
+    PlanRescheduleResponse,
     RiderReportRequest,
 )
 from app.services.delivery import (
@@ -20,7 +22,7 @@ from app.services.delivery import (
     rider_report_delivered,
     update_delivery_status,
 )
-from app.services.orders import decide_change_request
+from app.services.orders import decide_change_request, reschedule_plan_date
 
 router = APIRouter(prefix="/api/v1", tags=["Orders & Deliveries"])
 
@@ -42,6 +44,8 @@ def _delivery_to_out(d: Delivery, cust: Customer | None) -> DeliveryOut:
         customer_confirmed_quantity=d.customer_confirmed_quantity,
         billable_quantity=d.billable_quantity,
         status=d.status,
+        rescheduled_to_date=d.rescheduled_to_date,
+        rescheduled_from_date=d.rescheduled_from_date,
         rider_name=d.rider_name,
         rider_reported_at=d.rider_reported_at,
         customer_confirmed_at=d.customer_confirmed_at,
@@ -242,3 +246,37 @@ async def decide_approval(
         created_at=req.created_at,
         decided_at=req.decided_at,
     )
+
+
+@router.post("/plans/{plan_id}/reschedule", response_model=PlanRescheduleResponse)
+async def reschedule_plan_schedule(
+    plan_id: str,
+    payload: PlanRescheduleRequest,
+    db: Session = Depends(get_db),
+) -> PlanRescheduleResponse:
+    plan = db.query(SubscriptionPlan).filter(SubscriptionPlan.id == plan_id).first()
+    if not plan:
+        raise HTTPException(status_code=404, detail="Subscription plan not found")
+    try:
+        res = await reschedule_plan_date(
+            db,
+            plan=plan,
+            from_date=payload.from_date,
+            to_date=payload.to_date,
+            reason=payload.reason,
+            notify_customers=payload.notify_customers,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    db.commit()
+    await ws_manager.broadcast(
+        "plan_schedule_shifted",
+        plan.merchant_id,
+        {
+            "plan_id": plan.id,
+            "from_date": payload.from_date.isoformat(),
+            "to_date": payload.to_date.isoformat(),
+            "shifted_count": res["shifted_count"],
+        },
+    )
+    return PlanRescheduleResponse(**res)

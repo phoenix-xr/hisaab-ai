@@ -40,7 +40,8 @@ export function Badge({
 export function deliveryTone(status: string): Tone {
   if (status === "CUSTOMER_CONFIRMED" || status === "RESOLVED") return "success";
   if (status === "DISPUTED") return "danger";
-  if (status === "RIDER_REPORTED_DELIVERED" || status === "OUT_FOR_DELIVERY") return "warning";
+  if (status === "RIDER_REPORTED_DELIVERED" || status === "OUT_FOR_DELIVERY" || status === "RESCHEDULED")
+    return "warning";
   if (status === "ACCEPTED" || status === "PREPARING" || status === "PACKED") return "blue";
   return "neutral";
 }

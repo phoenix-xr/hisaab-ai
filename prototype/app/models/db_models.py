@@ -117,6 +117,8 @@ class Delivery(Base):
     customer_confirmed_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
     billable_quantity: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(32), default="SCHEDULED", index=True)
+    rescheduled_to_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    rescheduled_from_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     rider_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     rider_reported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     customer_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

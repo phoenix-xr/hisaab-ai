@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  CalendarClock,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -24,9 +25,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ReschedulePlanModal } from "@/components/ReschedulePlanModal";
 import { Badge } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Drawer";
 import { api } from "@/lib/api";
+import { CATEGORY_OPTIONS, getCategoryLabels } from "@/lib/categories";
 import {
   formatInr,
   formatScheduleDays,
@@ -482,6 +485,8 @@ export function PlansPage({
   const [schedulePreset, setSchedulePreset] = useState<"weekdays" | "mon_sat" | "daily" | "weekends">("weekdays");
   const [saving, setSaving] = useState(false);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const [shiftPlanId, setShiftPlanId] = useState<string | null>(null);
+  const cat = getCategoryLabels(merchant.category);
 
   const presetDays: Record<string, number[]> = {
     weekdays: [0, 1, 2, 3, 4],
@@ -573,7 +578,7 @@ export function PlansPage({
 
               <div className="mt-4 grid grid-cols-3 gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3.5">
                 <div>
-                  <div className="text-[11.5px] font-medium text-[#64748B]">Price / meal</div>
+                  <div className="text-[11.5px] font-medium text-[#64748B]">Price / {cat.itemSingular}</div>
                   <div className="mt-0.5 text-[20px] font-semibold tabular-nums text-[#111827]">
                     {formatInr(p.price_paise)}
                   </div>
@@ -595,17 +600,26 @@ export function PlansPage({
                   <div className="mt-0.5 text-[18px] font-semibold tabular-nums text-[#111827]">
                     {formatInr(dailyRunRatePaise)}
                   </div>
-                  <div className="text-[11px] text-[#64748B]">{dailyMeals} meals/day</div>
+                  <div className="text-[11px] text-[#64748B]">
+                    {dailyMeals} {dailyMeals === 1 ? cat.itemSingular : cat.itemPlural}/day
+                  </div>
                 </div>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3 text-[12.5px] text-[#64748B]">
                 <div className="flex flex-wrap gap-3">
-                  <span>Delivery: {p.delivery_time}</span>
+                  <span>Time: {p.delivery_time}</span>
                   <span>Cutoff: {p.modification_cutoff_time}</span>
                   <span>Schedule: {formatScheduleDays(p.delivery_days)}</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShiftPlanId(p.id)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] px-2.5 py-1 text-[12px] font-medium text-[#111827] hover:border-[#0066FF] hover:text-[#0066FF]"
+                  >
+                    <CalendarClock className="h-3.5 w-3.5" /> Shift Date
+                  </button>
                   <button
                     type="button"
                     onClick={() => onViewPlanSubscribers(p.id)}
@@ -711,6 +725,18 @@ export function PlansPage({
           </button>
         </form>
       </Drawer>
+
+      <ReschedulePlanModal
+        open={Boolean(shiftPlanId)}
+        onClose={() => setShiftPlanId(null)}
+        plans={plans}
+        initialPlanId={shiftPlanId}
+        onCompleted={async (res) => {
+          await onRefresh();
+          onNotify(res.message);
+        }}
+        onError={(msg) => onNotify(msg)}
+      />
     </div>
   );
 }
@@ -1158,6 +1184,7 @@ export function SettingsProfilePage({
   const [copied, setCopied] = useState(false);
   const [businessName, setBusinessName] = useState(merchant.business_name);
   const [ownerName, setOwnerName] = useState(merchant.owner_name);
+  const [category, setCategory] = useState(merchant.category || "tiffin");
   const [phone, setPhone] = useState(merchant.phone);
   const [serviceArea, setServiceArea] = useState(merchant.service_area);
   const [hours, setHours] = useState(merchant.business_hours);
@@ -1166,6 +1193,7 @@ export function SettingsProfilePage({
   useEffect(() => {
     setBusinessName(merchant.business_name);
     setOwnerName(merchant.owner_name);
+    setCategory(merchant.category || "tiffin");
     setPhone(merchant.phone);
     setServiceArea(merchant.service_area);
     setHours(merchant.business_hours);
@@ -1185,12 +1213,13 @@ export function SettingsProfilePage({
       await api.updateMerchant(merchant.id, {
         business_name: businessName.trim(),
         owner_name: ownerName.trim(),
+        category,
         phone: phone.trim(),
         service_area: serviceArea.trim(),
         business_hours: hours.trim(),
       });
       await onRefresh();
-      onNotify("Merchant profile updated.");
+      onNotify("Merchant profile & category preset updated.");
     } catch (err) {
       onNotify(err instanceof Error ? err.message : "Could not save profile");
     } finally {
@@ -1205,22 +1234,38 @@ export function SettingsProfilePage({
           Merchant Profile &amp; Settings
         </h1>
         <p className="text-[14px] text-[#64748B]">
-          Edit business details, operating hours, and share your WhatsApp onboarding link
+          Edit business details, switch business category labels, and share your WhatsApp onboarding link
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <form onSubmit={saveProfile} className="space-y-3.5 rounded-xl border border-[#E5E7EB] bg-white p-5">
           <h2 className="text-[16px] font-semibold text-[#111827]">Business Details</h2>
-          <label className="block text-[12.5px] font-medium text-[#64748B]">
-            Business name
-            <input
-              value={businessName}
-              onChange={(e) => setBusinessName(e.target.value)}
-              required
-              className="mt-1 h-9 w-full rounded-lg border border-[#E5E7EB] px-3 text-[13.5px] text-[#111827] outline-none focus:border-[#0066FF]"
-            />
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-[12.5px] font-medium text-[#64748B]">
+              Business name
+              <input
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                required
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E7EB] px-3 text-[13.5px] text-[#111827] outline-none focus:border-[#0066FF]"
+              />
+            </label>
+            <label className="block text-[12.5px] font-medium text-[#64748B]">
+              Business category
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-[13.5px] text-[#111827] outline-none focus:border-[#0066FF]"
+              >
+                {CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-[12.5px] font-medium text-[#64748B]">
               Owner name

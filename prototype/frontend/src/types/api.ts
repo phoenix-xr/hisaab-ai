@@ -111,8 +111,21 @@ export interface Delivery {
   customer_confirmed_quantity: number | null;
   billable_quantity: number;
   status: string;
+  rescheduled_to_date?: string | null;
+  rescheduled_from_date?: string | null;
   rider_name: string | null;
   notes: string | null;
+}
+
+export interface PlanRescheduleResponse {
+  ok: boolean;
+  plan_id: string;
+  plan_name: string;
+  from_date: string;
+  to_date: string;
+  shifted_count: number;
+  notified_customers: number;
+  message: string;
 }
 
 export interface OrderChangeRequest {

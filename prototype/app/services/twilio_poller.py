@@ -151,7 +151,7 @@ async def run_twilio_poller(stop_event: asyncio.Event) -> None:
     settings = get_settings()
     if not settings.twilio_live_enabled or not settings.twilio_poll_enabled:
         return
-    if os.environ.get("PYTEST_CURRENT_TEST"):
+    if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
         return
 
     seen_sids: set[str] = set()

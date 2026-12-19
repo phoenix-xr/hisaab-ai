@@ -11,6 +11,18 @@ from app.services.seed import seed_demo_data
 router = APIRouter(tags=["Health & Demo"])
 
 
+@router.get("/")
+def root_status() -> dict[str, str]:
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "ai_mode": settings.ai_mode,
+        "health": "/health",
+        "docs": "/docs",
+    }
+
+
 @router.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
     settings = get_settings()

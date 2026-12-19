@@ -360,6 +360,7 @@ export default function HisaabMerchantApp() {
                 {activePage === "orders" && (
                   <OrdersPage
                     merchantId={merchantId}
+                    merchant={merchant}
                     overview={overview}
                     subscriptions={subscriptions}
                     plans={plans}

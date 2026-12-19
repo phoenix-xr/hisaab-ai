@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  CalendarClock,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -12,9 +13,11 @@ import {
   Search,
   Truck,
 } from "lucide-react";
+import { ReschedulePlanModal } from "@/components/ReschedulePlanModal";
 import { Badge, deliveryTone } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Drawer";
 import { api } from "@/lib/api";
+import { getCategoryLabels } from "@/lib/categories";
 import {
   formatFullDate,
   formatInr,
@@ -22,10 +25,11 @@ import {
   getInitials,
   humanizeDeliveryStatus,
 } from "@/lib/format";
-import type { DashboardOverview, Delivery, Subscription, SubscriptionPlan } from "@/types/api";
+import type { DashboardOverview, Delivery, Merchant, Subscription, SubscriptionPlan } from "@/types/api";
 
 interface OrdersPageProps {
   merchantId: string;
+  merchant: Merchant | null;
   overview: DashboardOverview;
   subscriptions: Subscription[];
   plans: SubscriptionPlan[];
@@ -60,6 +64,7 @@ const STEP_RANK: Record<string, number> = {
 
 export function OrdersPage({
   merchantId,
+  merchant,
   overview,
   subscriptions,
   plans,
@@ -70,6 +75,7 @@ export function OrdersPage({
   onParentRefresh,
   onNotify,
 }: OrdersPageProps) {
+  const cat = getCategoryLabels(merchant?.category);
   const subById = useMemo(() => new Map(subscriptions.map((s) => [s.id, s])), [subscriptions]);
   const planById = useMemo(() => new Map(plans.map((p) => [p.id, p])), [plans]);
   function getPlanName(d: Delivery): string {
@@ -84,6 +90,7 @@ export function OrdersPage({
   const [page, setPage] = useState(1);
   const [activeOrder, setActiveOrder] = useState<Delivery | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [shiftOpen, setShiftOpen] = useState(false);
   const pageSize = 12;
 
   async function fetchForDate(targetDate: string) {
@@ -110,7 +117,7 @@ export function OrdersPage({
   const totalMealsToPrepare = useMemo(
     () =>
       deliveries
-        .filter((d) => d.status !== "SKIPPED" && d.status !== "CANCELLED")
+        .filter((d) => !["SKIPPED", "CANCELLED", "RESCHEDULED"].includes(d.status))
         .reduce((acc, d) => acc + d.planned_quantity, 0),
     [deliveries]
   );
@@ -188,15 +195,15 @@ export function OrdersPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-semibold tracking-tight text-[#111827]">
-            Orders & Deliveries
+            {cat.ordersHeading}
           </h1>
           <p className="text-[14px] text-[#64748B]">
-            {totalMealsToPrepare} total meals across {deliveries.length} orders for{" "}
+            {totalMealsToPrepare} total {totalMealsToPrepare === 1 ? cat.itemSingular : cat.itemPlural} across {deliveries.length} entries for{" "}
             {formatFullDate(selectedDate)}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onDateChange(overview.today_date)}
@@ -226,6 +233,16 @@ export function OrdersPage({
             onChange={(e) => e.target.value && onDateChange(e.target.value)}
             className="h-8 rounded-lg border border-[#E5E7EB] bg-white px-2.5 text-[13px] text-[#111827] outline-none focus:border-[#0066FF]"
           />
+          {plans.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShiftOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0066FF] px-3 text-[12.5px] font-medium text-white hover:bg-[#0052CC]"
+            >
+              <CalendarClock className="h-3.5 w-3.5" />
+              <span>Shift Date</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -299,30 +316,30 @@ export function OrdersPage({
             <thead>
               <tr className="border-b border-[#E5E7EB] bg-[#F7F8FA] text-[12px] font-medium text-[#64748B]">
                 <th className="px-4 py-2.5">Customer</th>
-                <th className="px-3 py-2.5">Delivery address</th>
-                <th className="px-3 py-2.5">Meal plan</th>
+                {cat.showAddress && <th className="px-3 py-2.5">{cat.locationHeader}</th>}
+                <th className="px-3 py-2.5">{cat.planColumnLabel}</th>
                 <th className="px-3 py-2.5">Qty</th>
                 <th className="px-3 py-2.5">Amount</th>
                 <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5">Rider</th>
+                <th className="px-3 py-2.5">{cat.runnerLabel}</th>
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB]">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-10 text-center text-[13px] text-[#64748B]">
-                    Loading dispatch schedule...
+                  <td colSpan={cat.showAddress ? 8 : 7} className="px-5 py-10 text-center text-[13px] text-[#64748B]">
+                    Loading schedule...
                   </td>
                 </tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-12 text-center">
+                  <td colSpan={cat.showAddress ? 8 : 7} className="px-5 py-12 text-center">
                     <div className="text-[14px] font-medium text-[#111827]">
-                      No orders scheduled for {formatShortDate(selectedDate)}
+                      No entries scheduled for {formatShortDate(selectedDate)}
                     </div>
                     <div className="mt-1 text-[13px] text-[#64748B]">
-                      Deliveries run Monday through Friday. Select Friday to view active weekday dispatches.
+                      {cat.emptyHint}
                     </div>
                   </td>
                 </tr>
@@ -349,11 +366,18 @@ export function OrdersPage({
                         </span>
                       </div>
                     </td>
-                    <td className="max-w-[190px] truncate px-3 py-3 text-[13px] text-[#64748B]">
-                      {d.delivery_address}
-                    </td>
+                    {cat.showAddress && (
+                      <td className="max-w-[190px] truncate px-3 py-3 text-[13px] text-[#64748B]">
+                        {d.delivery_address}
+                      </td>
+                    )}
                     <td className="px-3 py-3 text-[13px] text-[#111827]">
-                      {getPlanName(d)}
+                      <div>{getPlanName(d)}</div>
+                      {d.rescheduled_from_date && (
+                        <div className="text-[11px] font-medium text-[#0066FF]">
+                          Shifted from {formatShortDate(d.rescheduled_from_date)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 tabular-nums font-medium text-[#111827]">
                       {d.planned_quantity}
@@ -363,7 +387,9 @@ export function OrdersPage({
                     </td>
                     <td className="px-3 py-3">
                       <Badge tone={deliveryTone(d.status)} dot>
-                        {humanizeDeliveryStatus(d.status)}
+                        {d.status === "RESCHEDULED" && d.rescheduled_to_date
+                          ? `Moved to ${formatShortDate(d.rescheduled_to_date)}`
+                          : humanizeDeliveryStatus(d.status)}
                       </Badge>
                     </td>
                     <td className="px-3 py-3 text-[13px] text-[#64748B]">
@@ -382,7 +408,7 @@ export function OrdersPage({
                           onClick={() => markDeliveredByRider(d)}
                           className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1 text-[12px] font-medium text-[#111827] hover:border-[#0066FF] hover:text-[#0066FF] disabled:opacity-50"
                         >
-                          Mark delivered
+                          {cat.actionCompleteLabel}
                         </button>
                       ) : (
                         <button
@@ -558,6 +584,19 @@ export function OrdersPage({
           </div>
         )}
       </Drawer>
+
+      <ReschedulePlanModal
+        open={shiftOpen}
+        onClose={() => setShiftOpen(false)}
+        plans={plans}
+        defaultFromDate={selectedDate}
+        onCompleted={async (res) => {
+          await fetchForDate(selectedDate);
+          await onParentRefresh();
+          onNotify(res.message);
+        }}
+        onError={(msg) => onNotify(msg)}
+      />
     </div>
   );
 }

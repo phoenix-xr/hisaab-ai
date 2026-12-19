@@ -32,6 +32,7 @@ import {
 import { AnimatedValue } from "@/components/ui/AnimatedNumber";
 import { Badge } from "@/components/ui/Badge";
 import { api } from "@/lib/api";
+import { getCategoryLabels } from "@/lib/categories";
 import {
   formatInr,
   formatShortDate,
@@ -107,6 +108,7 @@ export function OverviewPage({
   const [busyDisputeId, setBusyDisputeId] = useState<string | null>(null);
 
   const ownerFirstName = merchant.owner_name.split(" ")[0] || merchant.owner_name;
+  const cat = getCategoryLabels(merchant.category);
   const planById = useMemo(() => new Map(plans.map((p) => [p.id, p])), [plans]);
   const subById = useMemo(() => new Map(subscriptions.map((s) => [s.id, s])), [subscriptions]);
 
@@ -333,7 +335,7 @@ export function OverviewPage({
 
         <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-white to-[#F2F7FF] p-5 shadow-[0_1px_3px_rgba(16,92,246,0.06)]">
           <div className="flex items-center justify-between text-[13px] font-medium text-[#405572]">
-            <span>Meals to Prepare</span>
+            <span>{cat.prepTitle}</span>
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#059669]">
               <Package className="h-4 w-4" />
             </span>
@@ -342,7 +344,7 @@ export function OverviewPage({
             <AnimatedValue value={mealsCount} />
           </div>
           <div className="mt-2.5 text-[13px] text-[#405572]">
-            Scheduled for {formatShortDate(selectedDate)}
+            {mealsCount} {mealsCount === 1 ? cat.itemSingular : cat.itemPlural} for {formatShortDate(selectedDate)}
           </div>
         </div>
 

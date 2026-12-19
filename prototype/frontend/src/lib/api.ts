@@ -13,6 +13,7 @@ import type {
   Merchant,
   OrderChangeRequest,
   PaymentRecord,
+  PlanRescheduleResponse,
   SimulatorResponse,
   Subscription,
   SubscriptionPlan,
@@ -80,6 +81,14 @@ export const api = {
   updatePlan: (planId: string, body: Partial<SubscriptionPlan>) =>
     apiFetch<SubscriptionPlan>(`/api/v1/plans/${planId}`, {
       method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  reschedulePlan: (
+    planId: string,
+    body: { from_date: string; to_date: string; reason?: string; notify_customers?: boolean }
+  ) =>
+    apiFetch<PlanRescheduleResponse>(`/api/v1/plans/${planId}/reschedule`, {
+      method: "POST",
       body: JSON.stringify(body),
     }),
   createCustomer: (

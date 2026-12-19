@@ -18,6 +18,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { getCategoryLabels } from "@/lib/categories";
 import { getInitials } from "@/lib/format";
 import type { Merchant } from "@/types/api";
 
@@ -61,12 +62,13 @@ export function Sidebar({
   pendingApprovals,
   openDisputes,
 }: SidebarProps) {
+  const cat = getCategoryLabels(merchant?.category);
   const groups: NavGroup[] = [
     {
       label: "WORKSPACE",
       items: [
         { id: "overview", label: "Overview", icon: LayoutDashboard },
-        { id: "orders", label: "Orders & Deliveries", icon: Package },
+        { id: "orders", label: cat.ordersNav, icon: Package },
         { id: "subscribers", label: "Subscribers", icon: Users },
         { id: "plans", label: "Subscription Plans", icon: Layers },
       ],
@@ -149,7 +151,7 @@ export function Sidebar({
                 {merchant?.business_name || "Loading..."}
               </div>
               <div className="truncate text-[11.5px] text-[#64748B]">
-                {merchant?.service_area || "—"}
+                {cat.label} · {merchant?.service_area || "—"}
               </div>
             </div>
           )}

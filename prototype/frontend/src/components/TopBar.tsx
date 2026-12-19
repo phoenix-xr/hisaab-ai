@@ -12,6 +12,7 @@ import {
   Terminal,
 } from "lucide-react";
 import type { NavId } from "@/components/Sidebar";
+import { getCategoryLabels } from "@/lib/categories";
 import { formatShortDate, formatTimeAgo, getInitials } from "@/lib/format";
 import type { Dispute, Merchant, OrderChangeRequest } from "@/types/api";
 
@@ -83,6 +84,8 @@ export function TopBar({
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
+  const cat = getCategoryLabels(merchant?.category);
+  const pageTitle = activePage === "orders" ? cat.ordersNav : PAGE_LABELS[activePage];
   const notifCount = pendingApprovals.length + openDisputes.length;
 
   return (
@@ -91,7 +94,7 @@ export function TopBar({
       <div className="flex items-center gap-2 text-sm">
         <span className="text-[#64748B]">Workspace</span>
         <span className="text-[#CBD5E1]">/</span>
-        <span className="font-semibold text-[#111827]">{PAGE_LABELS[activePage]}</span>
+        <span className="font-semibold text-[#111827]">{pageTitle}</span>
       </div>
 
       {/* Right Controls */}

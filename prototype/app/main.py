@@ -1,7 +1,8 @@
 import asyncio
 from contextlib import asynccontextmanager
+import threading
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
@@ -20,14 +21,29 @@ from app.services.seed import seed_demo_data
 from app.services.twilio_poller import run_twilio_poller
 
 
+_db_ready = False
+_db_lock = threading.Lock()
+
+
+def ensure_db_ready() -> None:
+    global _db_ready
+    if _db_ready:
+        return
+    with _db_lock:
+        if _db_ready:
+            return
+        init_db()
+        db = SessionLocal()
+        try:
+            seed_demo_data(db, reset=False)
+        finally:
+            db.close()
+        _db_ready = True
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
-    db = SessionLocal()
-    try:
-        seed_demo_data(db, reset=False)
-    finally:
-        db.close()
+    ensure_db_ready()
 
     stop_event = asyncio.Event()
     poller_task = asyncio.create_task(run_twilio_poller(stop_event))
@@ -57,6 +73,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def _ensure_seeded_on_cold_start(request: Request, call_next):
+    ensure_db_ready()
+    return await call_next(request)
 
 app.include_router(health.router)
 app.include_router(dashboard.router)

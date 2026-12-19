@@ -18,6 +18,7 @@ class DeliveryStatus(str, Enum):
     CUSTOMER_CONFIRMED = "CUSTOMER_CONFIRMED"
     SKIPPED = "SKIPPED"
     CANCELLED = "CANCELLED"
+    RESCHEDULED = "RESCHEDULED"
     DISPUTED = "DISPUTED"
     RESOLVED = "RESOLVED"
 
@@ -25,6 +26,7 @@ class DeliveryStatus(str, Enum):
 class ChangeRequestType(str, Enum):
     QUANTITY_CHANGE = "QUANTITY_CHANGE"
     SKIP = "SKIP"
+    RESCHEDULE = "RESCHEDULE"
     PAUSE = "PAUSE"
     RESUME = "RESUME"
     ESCALATION = "ESCALATION"

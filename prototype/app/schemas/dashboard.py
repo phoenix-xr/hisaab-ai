@@ -115,10 +115,30 @@ class DeliveryOut(ORMModel):
     customer_confirmed_quantity: int | None = None
     billable_quantity: int
     status: str
+    rescheduled_to_date: date | None = None
+    rescheduled_from_date: date | None = None
     rider_name: str | None = None
     rider_reported_at: datetime | None = None
     customer_confirmed_at: datetime | None = None
     notes: str | None = None
+
+
+class PlanRescheduleRequest(BaseModel):
+    from_date: date
+    to_date: date
+    reason: str = ""
+    notify_customers: bool = True
+
+
+class PlanRescheduleResponse(BaseModel):
+    ok: bool = True
+    plan_id: str
+    plan_name: str
+    from_date: date
+    to_date: date
+    shifted_count: int
+    notified_customers: int
+    message: str
 
 
 class DeliveryStatusUpdate(BaseModel):

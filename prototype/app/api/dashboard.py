@@ -132,6 +132,7 @@ def get_merchant(merchant_id: str, db: Session = Depends(get_db)) -> MerchantOut
 class MerchantUpdateRequest(BaseModel):
     business_name: str | None = None
     owner_name: str | None = None
+    category: str | None = None
     phone: str | None = None
     service_area: str | None = None
     business_hours: str | None = None
@@ -234,7 +235,13 @@ def get_dashboard_overview(merchant_id: str, db: Session = Depends(get_db)) -> D
             .filter(
                 Delivery.merchant_id == m.id,
                 Delivery.delivery_date == d,
-                Delivery.status.notin_([DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value]),
+                Delivery.status.notin_(
+                    [
+                        DeliveryStatus.SKIPPED.value,
+                        DeliveryStatus.CANCELLED.value,
+                        DeliveryStatus.RESCHEDULED.value,
+                    ]
+                ),
             )
             .scalar()
         )
@@ -245,7 +252,13 @@ def get_dashboard_overview(merchant_id: str, db: Session = Depends(get_db)) -> D
         .filter(
             Delivery.merchant_id == m.id,
             Delivery.delivery_date == today,
-            Delivery.status.notin_([DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value]),
+            Delivery.status.notin_(
+                [
+                    DeliveryStatus.SKIPPED.value,
+                    DeliveryStatus.CANCELLED.value,
+                    DeliveryStatus.RESCHEDULED.value,
+                ]
+            ),
         )
         .all()
     )

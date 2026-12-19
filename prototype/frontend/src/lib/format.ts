@@ -69,6 +69,7 @@ export function humanizeDeliveryStatus(status: string): string {
     CUSTOMER_CONFIRMED: "Confirmed",
     SKIPPED: "Skipped",
     CANCELLED: "Cancelled",
+    RESCHEDULED: "Rescheduled",
     DISPUTED: "Disputed",
     RESOLVED: "Resolved",
   };
@@ -90,6 +91,7 @@ export function humanizeRequestType(reqType: string): string {
   const map: Record<string, string> = {
     QUANTITY_CHANGE: "Quantity change",
     SKIP: "Skip delivery",
+    RESCHEDULE: "Schedule shift",
     PAUSE: "Pause subscription",
     RESUME: "Resume subscription",
     ESCALATION: "Customer inquiry",

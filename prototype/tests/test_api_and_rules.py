@@ -386,3 +386,46 @@ def test_twilio_poller_processes_new_messages_and_ignores_sandbox_join(monkeypat
         count_again = asyncio.run(process_polled_twilio_messages(sample_msgs, seen))
         assert count_again == 0
 
+
+def test_plan_reschedule_and_merchant_category_update():
+    from datetime import date, timedelta
+
+    with TestClient(app) as client:
+        client.post("/api/v1/demo/reset")
+
+        # Switch merchant category to tutor and back cleanly
+        m_resp = client.patch("/api/v1/merchants/anita01", json={"category": "tutor"})
+        assert m_resp.status_code == 200
+        assert m_resp.json()["category"] == "tutor"
+
+        plans = client.get("/api/v1/merchants/anita01/plans").json()
+        plan_id = plans[0]["id"]
+        ov = client.get("/api/v1/merchants/anita01/overview").json()
+        fri = date.fromisoformat(ov["friday_date"])
+        sat = fri + timedelta(days=1)
+        mon = fri + timedelta(days=3)
+
+        # Shift Saturday batch/schedule to Monday and notify subscribers
+        resched = client.post(
+            f"/api/v1/plans/{plan_id}/reschedule",
+            json={
+                "from_date": sat.isoformat(),
+                "to_date": mon.isoformat(),
+                "reason": "Moving Saturday session to Monday 5 PM",
+                "notify_customers": True,
+            },
+        )
+        assert resched.status_code == 200
+        data = resched.json()
+        assert data["shifted_count"] == 48
+        assert data["notified_customers"] == 48
+
+        sat_rows = client.get(f"/api/v1/merchants/anita01/deliveries?target_date={sat.isoformat()}").json()
+        assert len(sat_rows) == 48
+        assert all(r["status"] == "RESCHEDULED" and r["billable_quantity"] == 0 for r in sat_rows)
+        assert all(r["rescheduled_to_date"] == mon.isoformat() for r in sat_rows)
+
+        mon_rows = client.get(f"/api/v1/merchants/anita01/deliveries?target_date={mon.isoformat()}").json()
+        assert len(mon_rows) == 48
+        assert all(r["rescheduled_from_date"] == sat.isoformat() and r["billable_quantity"] >= 1 for r in mon_rows)
+

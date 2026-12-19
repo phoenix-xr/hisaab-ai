@@ -291,6 +291,38 @@ async def decide_change_request(
         )
         notify_text = f"Approved! Your {req.target_date.strftime('%A (%d %b)')} {plan.meal_slot} has been skipped at no charge."
 
+    elif req.request_type == ChangeRequestType.RESCHEDULE.value and req.end_date:
+        source_d = (
+            db.query(Delivery).filter(Delivery.id == req.delivery_id).first()
+            if req.delivery_id
+            else get_or_create_delivery_for_date(db, subscription=sub, plan=plan, target_date=req.target_date)
+        )
+        moved_qty = source_d.planned_quantity or req.requested_quantity or sub.default_quantity
+        source_d.planned_quantity = 0
+        source_d.billable_quantity = 0
+        source_d.status = DeliveryStatus.RESCHEDULED.value
+        source_d.rescheduled_to_date = req.end_date
+        source_d.notes = f"Rescheduled to {req.end_date.isoformat()}"
+
+        dest_d = get_or_create_delivery_for_date(db, subscription=sub, plan=plan, target_date=req.end_date)
+        dest_d.planned_quantity = moved_qty
+        dest_d.billable_quantity = moved_qty
+        dest_d.status = DeliveryStatus.SCHEDULED.value
+        dest_d.rescheduled_from_date = req.target_date
+        dest_d.notes = f"Rescheduled from {req.target_date.isoformat()}"
+        req.delivery_id = source_d.id
+        db.flush()
+        sync_customer_invoices_for_date(
+            db, merchant_id=req.merchant_id, customer_id=req.customer_id, target_date=req.target_date
+        )
+        sync_customer_invoices_for_date(
+            db, merchant_id=req.merchant_id, customer_id=req.customer_id, target_date=req.end_date
+        )
+        notify_text = (
+            f"Approved! Your {req.target_date.strftime('%A (%d %b)')} {plan.meal_slot} has been shifted to "
+            f"{req.end_date.strftime('%A (%d %b)')}."
+        )
+
     elif req.request_type == ChangeRequestType.PAUSE.value:
         sub.status = SubscriptionStatus.PAUSED.value
         sub.paused_from = req.target_date
@@ -343,3 +375,135 @@ async def decide_change_request(
         text=notify_text,
     )
     return req
+
+
+async def reschedule_plan_date(
+    db: Session,
+    *,
+    plan: SubscriptionPlan,
+    from_date: date,
+    to_date: date,
+    reason: str = "",
+    notify_customers: bool = True,
+) -> dict:
+    """Shift all active scheduled occurrences for a plan from one date to another and notify subscribers."""
+    if from_date == to_date:
+        raise ValueError("Source date and target date must be different.")
+
+    merchant = db.query(Merchant).filter(Merchant.id == plan.merchant_id).one()
+    active_subs = (
+        db.query(Subscription)
+        .filter(
+            Subscription.merchant_id == plan.merchant_id,
+            Subscription.plan_id == plan.id,
+            Subscription.status == SubscriptionStatus.ACTIVE.value,
+        )
+        .all()
+    )
+
+    shifted_count = 0
+    notified_customers = 0
+    note_suffix = f" ({reason.strip()})" if reason.strip() else ""
+
+    for sub in active_subs:
+        src = (
+            db.query(Delivery)
+            .filter(
+                Delivery.subscription_id == sub.id,
+                Delivery.delivery_date == from_date,
+                Delivery.meal_slot == plan.meal_slot,
+            )
+            .first()
+        )
+        if src and src.status in (DeliveryStatus.SKIPPED.value, DeliveryStatus.CANCELLED.value, DeliveryStatus.RESCHEDULED.value):
+            continue
+        if not src:
+            src = Delivery(
+                merchant_id=sub.merchant_id,
+                customer_id=sub.customer_id,
+                subscription_id=sub.id,
+                delivery_date=from_date,
+                meal_slot=plan.meal_slot,
+                planned_quantity=sub.default_quantity,
+                unit_price_paise=plan.price_paise,
+                billable_quantity=sub.default_quantity,
+                status=DeliveryStatus.SCHEDULED.value,
+            )
+            db.add(src)
+            db.flush()
+
+        moved_qty = src.planned_quantity or sub.default_quantity
+        src.planned_quantity = 0
+        src.billable_quantity = 0
+        src.status = DeliveryStatus.RESCHEDULED.value
+        src.rescheduled_to_date = to_date
+        src.notes = f"Shifted to {to_date.strftime('%a %d %b')}{note_suffix}"
+
+        dest = get_or_create_delivery_for_date(db, subscription=sub, plan=plan, target_date=to_date)
+        dest.planned_quantity = moved_qty
+        dest.billable_quantity = moved_qty
+        dest.status = DeliveryStatus.SCHEDULED.value
+        dest.rescheduled_from_date = from_date
+        dest.notes = f"Shifted from {from_date.strftime('%a %d %b')}{note_suffix}"
+        db.flush()
+
+        sync_customer_invoices_for_date(
+            db, merchant_id=plan.merchant_id, customer_id=sub.customer_id, target_date=from_date
+        )
+        sync_customer_invoices_for_date(
+            db, merchant_id=plan.merchant_id, customer_id=sub.customer_id, target_date=to_date
+        )
+        shifted_count += 1
+
+        if notify_customers:
+            cust = db.query(Customer).filter(Customer.id == sub.customer_id).first()
+            if cust:
+                reason_line = f"\nReason: {reason.strip()}" if reason.strip() else ""
+                await send_whatsapp_outbound(
+                    db,
+                    merchant_id=merchant.id,
+                    customer_phone=cust.phone,
+                    customer_id=cust.id,
+                    text=(
+                        f"Schedule update from {merchant.business_name}: {plan.name} on "
+                        f"{from_date.strftime('%A, %d %b')} has been shifted to {to_date.strftime('%A, %d %b')} "
+                        f"at {plan.delivery_time}.{reason_line}\n"
+                        "Reply 'Skip' if you cannot make the new date."
+                    ),
+                )
+                notified_customers += 1
+
+    record_audit(
+        db,
+        merchant_id=plan.merchant_id,
+        actor_type="MERCHANT",
+        actor_id=plan.merchant_id,
+        action="PLAN_SCHEDULE_SHIFTED",
+        entity_type="subscription_plan",
+        entity_id=plan.id,
+        summary=(
+            f"Shifted {plan.name} from {from_date.isoformat()} to {to_date.isoformat()} "
+            f"for {shifted_count} subscribers{note_suffix}."
+        ),
+        details={
+            "plan_id": plan.id,
+            "from_date": from_date.isoformat(),
+            "to_date": to_date.isoformat(),
+            "shifted_count": shifted_count,
+            "notified_customers": notified_customers,
+        },
+    )
+
+    return {
+        "ok": True,
+        "plan_id": plan.id,
+        "plan_name": plan.name,
+        "from_date": from_date,
+        "to_date": to_date,
+        "shifted_count": shifted_count,
+        "notified_customers": notified_customers,
+        "message": (
+            f"Shifted {shifted_count} scheduled entries from {from_date.strftime('%a %d %b')} "
+            f"to {to_date.strftime('%a %d %b')}."
+        ),
+    }
