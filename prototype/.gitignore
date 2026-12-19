@@ -1,0 +1,49 @@
+# Environments & credentials (keep *.example tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+!frontend/.env.local.example
+*credentials*.json
+*.pem
+*.key
+
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Node / Next.js frontend
+node_modules/
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
