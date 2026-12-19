@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hisaab AI · Demo Links</title>
+  <title>Hisaab AI · Judge Demo Links</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -16,15 +16,26 @@
       color: #111827;
       padding: 24px;
     }
-    .wrap { width: 100%; max-width: 440px; }
-    .header { text-align: center; margin-bottom: 20px; }
+    .wrap { width: 100%; max-width: 500px; }
+    .header { text-align: center; margin-bottom: 16px; }
     .header h1 { font-size: 24px; font-weight: 600; color: #0B1F3A; letter-spacing: -0.02em; }
     .header h1 span { color: #0066FF; }
     .header p { margin-top: 4px; font-size: 13.5px; color: #64748B; }
+    .callout {
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #BFDBFE;
+      background: #EFF6FF;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0B1F3A;
+      text-align: center;
+    }
     .list { display: flex; flex-direction: column; gap: 12px; }
     a.card {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 14px;
       padding: 16px 18px;
@@ -41,10 +52,22 @@
       box-shadow: 0 6px 18px rgba(0, 102, 255, 0.09);
       transform: translateY(-1px);
     }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+    }
+    .badge-blue { background: #EFF6FF; color: #0066FF; border-color: #BFDBFE; }
+    .badge-green { background: #ECFDF5; color: #059669; border-color: #A7F3D0; }
+    .badge-muted { background: #F1F5F9; color: #64748B; border-color: #E2E8F0; }
     .title { font-size: 15px; font-weight: 600; color: #111827; }
     a.card:hover .title { color: #0066FF; }
-    .sub { margin-top: 3px; font-size: 12.5px; color: #64748B; }
-    .arrow { font-size: 18px; color: #94A3B8; flex-shrink: 0; }
+    .sub { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: #64748B; }
+    .arrow { font-size: 18px; color: #94A3B8; flex-shrink: 0; margin-top: 2px; }
     a.card:hover .arrow { color: #0066FF; }
   </style>
 </head>
@@ -52,27 +75,37 @@
   <main class="wrap">
     <div class="header">
       <h1>Hisaab <span>AI</span></h1>
-      <p>Team XO · Live Hackathon Demo Links</p>
+      <p>Team XO · Interactive Judge Demo</p>
     </div>
+
+    <div class="callout">
+      <strong>For the best live demo:</strong> Open <strong>Step 1</strong> and <strong>Step 2</strong>
+      simultaneously in two separate side-by-side windows to watch dashboard orders, approvals, and
+      bills update instantly as you chat.
+    </div>
+
     <div class="list">
       <a class="card" href="https://frontend-bay-eight-lbfvweqbk9.vercel.app" target="_blank" rel="noopener noreferrer">
         <div>
-          <div class="title">Merchant Dashboard</div>
-          <div class="sub">Operations, approvals, disputes, and Paytm finance ledger</div>
+          <span class="badge badge-blue">Step 1</span>
+          <div class="title">Open Merchant Dashboard</div>
+          <div class="sub">Keep this window open to watch live orders, approvals, disputes, and Paytm collections update automatically.</div>
         </div>
         <span class="arrow">↗</span>
       </a>
       <a class="card" href="https://frontend-bay-eight-lbfvweqbk9.vercel.app/whatsapp" target="_blank" rel="noopener noreferrer">
         <div>
-          <div class="title">WhatsApp Chatbot Demo</div>
-          <div class="sub">Customer WhatsApp phone interface connected to AI agent</div>
+          <span class="badge badge-green">Step 2</span>
+          <div class="title">Open WhatsApp Chatbot Demo (Separate Window)</div>
+          <div class="sub">Place side-by-side with Step 1 and chat as a customer to see instant real-time changes on the dashboard.</div>
         </div>
         <span class="arrow">↗</span>
       </a>
       <a class="card" href="https://hisaab-ai-landing-three.vercel.app/" target="_blank" rel="noopener noreferrer">
         <div>
+          <span class="badge badge-muted">Overview</span>
           <div class="title">Landing Page</div>
-          <div class="sub">Product overview and Hisaab AI showcase</div>
+          <div class="sub">Explore the Hisaab AI product vision and merchant overview.</div>
         </div>
         <span class="arrow">↗</span>
       </a>
