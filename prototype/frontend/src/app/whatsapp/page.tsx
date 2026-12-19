@@ -132,7 +132,7 @@ export default function StandaloneWhatsAppPage() {
           loadConversations();
         };
         ws.onclose = () => {
-          if (!stopped) timer = setTimeout(connect, 2500);
+          if (!stopped) timer = setTimeout(connect, 10000);
         };
       } catch {
         // ignore
@@ -140,8 +140,14 @@ export default function StandaloneWhatsAppPage() {
     }
 
     connect();
+    const fallbackPoll = setInterval(() => {
+      if (!stopped && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        loadConversations();
+      }
+    }, 5000);
     return () => {
       stopped = true;
+      clearInterval(fallbackPoll);
       if (timer) clearTimeout(timer);
       ws?.close();
     };

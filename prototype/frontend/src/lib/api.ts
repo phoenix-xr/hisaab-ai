@@ -20,7 +20,7 @@ import type {
 } from "@/types/api";
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+  (process.env.NEXT_PUBLIC_API_BASE_URL || "https://prototype-navy-beta.vercel.app").replace(/\/+$/, "");
 
 export const DEFAULT_MERCHANT_ID =
   process.env.NEXT_PUBLIC_MERCHANT_ID || "anita01";

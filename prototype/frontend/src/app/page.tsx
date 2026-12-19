@@ -163,7 +163,7 @@ export default function HisaabMerchantApp() {
       ws.onopen = () => setWsConnected(true);
       ws.onclose = () => {
         setWsConnected(false);
-        if (!closed) timer = setTimeout(connect, 2500);
+        if (!closed) timer = setTimeout(connect, 10000);
       };
       ws.onerror = () => setWsConnected(false);
       ws.onmessage = (evt) => {
@@ -184,8 +184,15 @@ export default function HisaabMerchantApp() {
     }
 
     connect();
+    // Fallback sync when hosted on serverless environments without WebSockets
+    const fallbackPoll = setInterval(() => {
+      if (!closed && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        loadAll();
+      }
+    }, 6000);
     return () => {
       closed = true;
+      clearInterval(fallbackPoll);
       if (timer) clearTimeout(timer);
       ws?.close();
     };
